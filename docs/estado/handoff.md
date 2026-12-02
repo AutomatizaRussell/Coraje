@@ -1,6 +1,30 @@
 # Handoff técnico
 
 ```
+CORTE:   02-dic-2026 (corte 86, traslado a la VPS nueva, EN CURSO)
+SOBRE:   `ed85e0f` (corte 85)
+RAMA:    main
+UNIDAD:  traslado de HelpDesk a la VPS nueva (179.66.155.229). Coolify corre dentro
+         del contenedor Incus `coolify`; en la VPS madre no se ejecuta nada
+         (operacion.md §«Consultas SQL directas contra la base»).
+         - n8n: ya lo migró otra persona, con 112 flujos, 63 credenciales y 55
+           webhooks. La ingesta falla desde el 25-nov porque no alcanza la base.
+         - Base: recurso «Helpdesk DB» (compose de la raíz), restaurado con el
+           volcado del 27-nov; los conteos son idénticos en 46 tablas. Se descartan
+           los tickets de prueba creados después en la app (decisión del usuario).
+         - Coolify ignora `container_name`: el compose da el alias de red
+           `coraje_postgres` en `coraje_net`.
+         - La app sigue en la VPS vieja (72.60.165.161), servida por la regla
+           temporal `/data/coolify/proxy/dynamic/helpdesk-temporal.yaml` de la nueva.
+LOCAL:   nada.
+SIGUE:   redeploy de «Helpdesk DB» y comprobar el alias y los conteos. Después:
+         - conectar n8n (`n8n` y `n8n-worker`) a `coraje_net` y ejecutar la
+           ingesta;
+         - desplegar la app en la VPS nueva y borrar la regla temporal en el mismo
+           paso.
+         Lo pendiente del corte 85 sigue en pie.
+
+--- Corte 85, para contexto:
 CORTE:   06-nov-2026 (corte 85, U39: indicadores con el color del área, SIN DESPLEGAR)
 SOBRE:   `612cca1` (corte 84)
 RAMA:    main

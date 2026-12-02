@@ -22,8 +22,14 @@ services:
       timeout: 5s
       retries: 5
 
+    # Coolify ignora `container_name` y llama al contenedor
+    # postgres-<uuid>-<fecha>, un nombre que cambia en cada despliegue. Este
+    # alias le da en coraje_net el nombre estable que usan la app
+    # (DATABASE_URL) y la credencial coraje_etl de n8n.
     networks:
-      - coraje_net
+      coraje_net:
+        aliases:
+          - coraje_postgres
 
 volumes:
   coraje_postgres_data:
