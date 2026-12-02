@@ -1,5 +1,10 @@
 services:
-  postgres:
+  # El nombre del servicio es el host con el que la app (DATABASE_URL) y la
+  # credencial coraje_etl de n8n llegan a la base por coraje_net. Docker lo
+  # registra siempre en las redes del contenedor. Coolify, en cambio, ignora
+  # `container_name` (nombra el contenedor <servicio>-<uuid>-<fecha>) y
+  # descarta los `aliases` de red: comprobado el 02-dic-2026.
+  coraje_postgres:
     image: postgres:18-alpine
     container_name: coraje_postgres
     restart: unless-stopped
@@ -22,14 +27,8 @@ services:
       timeout: 5s
       retries: 5
 
-    # Coolify ignora `container_name` y llama al contenedor
-    # postgres-<uuid>-<fecha>, un nombre que cambia en cada despliegue. Este
-    # alias le da en coraje_net el nombre estable que usan la app
-    # (DATABASE_URL) y la credencial coraje_etl de n8n.
     networks:
-      coraje_net:
-        aliases:
-          - coraje_postgres
+      - coraje_net
 
 volumes:
   coraje_postgres_data:

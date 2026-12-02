@@ -108,10 +108,11 @@ docker exec -it coraje_postgres psql -U "coraje_app" -d "coraje" -c "
 - **Desde el 02-dic-2026, en la VPS nueva**, la base es el recurso «Helpdesk DB» de
   Coolify, dentro del contenedor Incus `coolify`. Para entrar: terminal root de
   Hostinger → `incus exec coolify -- bash` → prompt `root@coolify`. En la VPS madre no
-  se ejecuta nada. Coolify ignora `container_name`: en la red `coraje_net` la base
-  responde como `coraje_postgres` por alias, pero el contenedor se llama
-  `postgres-e5vh5stsqrfey3wg2mrrcr1h-<fecha>`. En los comandos de este documento,
-  `coraje_postgres` se sustituye por `$(docker ps -qf name=postgres-e5vh5stsqrfey3wg2mrrcr1h)`.
+  se ejecuta nada. Coolify ignora `container_name` y descarta los alias de red. En
+  `coraje_net` la base responde como `coraje_postgres` porque ese es el nombre del
+  servicio, pero el contenedor se llama `coraje_postgres-e5vh5stsqrfey3wg2mrrcr1h-<fecha>`.
+  En los comandos de este documento, `coraje_postgres` se sustituye por
+  `$(docker ps -qf name=postgres-e5vh5stsqrfey3wg2mrrcr1h)`.
 - Usuario `coraje_app`, base `coraje`, contenedor `coraje_postgres` — son los valores
   reales de la VPS de producción, confirmados por el usuario el 10-sep-2026. Hasta ese
   corte se documentaban como `$POSTGRES_USER`/`$POSTGRES_DB` (placeholder deliberado,
