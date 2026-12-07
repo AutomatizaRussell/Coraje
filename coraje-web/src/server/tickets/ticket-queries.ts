@@ -636,18 +636,18 @@ export async function getDownloadableAttachment(params: {
 
 /**
  * Personas a las que quien actúa puede reasignar: activas, con rol, de su
- * misma área, sin el responsable actual. Es la misma condición que valida
- * `reassignTicket`; aquí solo sirve para llenar el selector.
+ * misma área (de cualquiera si su alcance para reasignar es `TOTAL`), sin el
+ * responsable actual. Es la misma condición que valida `reassignTicket`; aquí
+ * solo sirve para llenar el selector.
  */
 export async function listReassignCandidates(params: { idPersonal: string; excludeIdPersonal: string | null }) {
-  const persona = await prisma.dimPersonal.findUnique({
-    where: { idPersonal: params.idPersonal },
-    select: { idArea: true },
-  });
-  if (!persona?.idArea) return [];
+  const grant = await resolveGrant(params.idPersonal, TICKET_ACTIONS.reasignar);
+  if (!grant) return [];
+  const anyArea = grant.alcance === "TOTAL";
+  if (!anyArea && !grant.actor.idArea) return [];
   return prisma.dimPersonal.findMany({
     where: {
-      idArea: persona.idArea,
+      ...(anyArea ? {} : { idArea: grant.actor.idArea }),
       estadoActivo: true,
       esResponsableHistoricoNoIdentificado: false,
       rolAplicacion: { not: null },

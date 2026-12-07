@@ -194,7 +194,7 @@ async function lockAndAuthorize(params: {
   if (!params.allowedStates.includes(ticket.estado)) {
     throw new TicketDomainError("ESTADO_NO_PERMITE", params.stateMessage);
   }
-  return { ticket, actor: grant.actor };
+  return { ticket, actor: grant.actor, alcance: grant.alcance };
 }
 
 /** Llama al escritor único y devuelve el id del evento creado. */
@@ -587,7 +587,7 @@ export async function reassignTicket(params: {
   comentario: string | null;
 }): Promise<TicketEventResult & { idNuevoResponsable: string }> {
   return prisma.$transaction(async (tx) => {
-    const { ticket, actor } = await lockAndAuthorize({
+    const { ticket, actor, alcance } = await lockAndAuthorize({
       tx,
       idTicket: params.idTicket,
       idPersonal: params.idPersonal,
@@ -600,12 +600,18 @@ export async function reassignTicket(params: {
       throw new TicketDomainError("DESTINO_INVALIDO", "Esa persona ya es la responsable del ticket.");
     }
 
+    // Con alcance TOTAL (U41: el ADMIN) el destino puede ser de cualquier área:
+    // quien gobierna todos los tickets tiene que poder moverlos entre áreas.
+    // Con cualquier otro alcance sigue la regla del legacy: solo a la propia.
+    const anyArea = alcance === "TOTAL";
     const invalidDestination = new TicketDomainError(
       "DESTINO_INVALIDO",
-      "Solo puedes reasignar a una persona activa de tu área que tenga acceso a HelpDesk.",
+      anyArea
+        ? "Solo puedes reasignar a una persona activa que tenga acceso a HelpDesk."
+        : "Solo puedes reasignar a una persona activa de tu área que tenga acceso a HelpDesk.",
     );
     // Sin área propia no hay «misma área» a la que reasignar.
-    if (actor.idArea === null) throw invalidDestination;
+    if (!anyArea && actor.idArea === null) throw invalidDestination;
 
     const destino = await tx.dimPersonal.findFirst({
       where: {
@@ -613,7 +619,7 @@ export async function reassignTicket(params: {
         estadoActivo: true,
         esResponsableHistoricoNoIdentificado: false,
         rolAplicacion: { not: null },
-        idArea: actor.idArea,
+        ...(anyArea ? {} : { idArea: actor.idArea }),
       },
       select: { idPersonal: true, nombreCompleto: true },
     });
